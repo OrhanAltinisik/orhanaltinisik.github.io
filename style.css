@@ -369,6 +369,20 @@ p + p { margin-top: 12px; }
 }
 @keyframes bump { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-6px); } }
 @keyframes crawl { to { left: 68%; } }
+.thumb-xox {
+  background: #151a14;
+  display: grid; grid-template-columns: repeat(3, 30px); grid-auto-rows: 30px;
+  gap: 6px; place-content: center;
+}
+.thumb-xox span {
+  display: grid; place-items: center;
+  border-radius: 6px; background: rgba(243, 235, 221, 0.06);
+  font-weight: 900; font-size: 1.1rem;
+}
+.thumb-xox .x { color: #ff8fc4; }
+.thumb-xox .o { color: #A8C686; }
+.project:hover .thumb-xox span:nth-child(3n+1) { animation: pop .4s ease; }
+@keyframes pop { 50% { transform: scale(1.25); } }
 .thumb-code { background: #151a14; }
 .thumb-code pre {
   font-family: ui-monospace, Menlo, monospace;

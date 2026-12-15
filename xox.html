@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XOX — Orhan Altınışık</title>
+<style>
+  :root {
+    --bg1: #1d261b; --bg2: #2e2519;
+    --text: #F3EBDD; --muted: rgba(243,235,221,.65);
+    --surface: rgba(243,235,221,.06); --border: rgba(168,198,134,.25);
+    --x: #ff8fc4; --o: #A8C686; --gold: #C9A66B;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2)) fixed;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 64px 16px 32px;
+    user-select: none; -webkit-user-select: none;
+  }
+  a.home {
+    position: fixed; top: 14px; left: 14px;
+    color: var(--o); text-decoration: none; font-weight: 700; font-size: 14px;
+    background: rgba(0,0,0,.3); padding: 6px 14px; border-radius: 999px; border: 1px solid #6B8F5A;
+  }
+  a.home:hover { background: #6B8F5A; color: #1d261b; }
+
+  h1 { font-size: clamp(2.4rem, 8vw, 4rem); font-weight: 900; letter-spacing: 4px; line-height: 1; }
+  h1 .x { color: var(--x); } h1 .o { color: var(--o); }
+
+  .modes { display: flex; gap: 6px; margin: 22px 0 10px; padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; }
+  .modes button, .levels button {
+    font: inherit; font-weight: 700; font-size: .9rem;
+    padding: 8px 16px; border: 0; border-radius: 999px; cursor: pointer;
+    background: transparent; color: var(--muted); transition: background .2s, color .2s;
+  }
+  .modes button.on { background: var(--o); color: #1d261b; }
+  .levels { display: flex; gap: 6px; min-height: 38px; }
+  .levels button { padding: 6px 12px; font-size: .8rem; border: 1px solid var(--border); }
+  .levels button.on { border-color: var(--gold); color: var(--gold); }
+  .levels.hide { visibility: hidden; }
+
+  .score { display: flex; gap: 10px; margin: 16px 0; }
+  .score div {
+    min-width: 96px; text-align: center; padding: 8px 12px;
+    border-radius: 14px; background: var(--surface); border: 2px solid transparent;
+    transition: border-color .25s, transform .25s;
+  }
+  .score div.turn { transform: translateY(-3px); }
+  .score .sx.turn { border-color: var(--x); }
+  .score .so.turn { border-color: var(--o); }
+  .score small { display: block; font-size: .72rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .score b { font-size: 1.6rem; }
+  .score .sx b { color: var(--x); } .score .so b { color: var(--o); } .score .sd b { color: var(--gold); }
+
+  .board {
+    position: relative;
+    width: min(88vw, 380px); aspect-ratio: 1;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .cell {
+    position: relative;
+    border: 0; border-radius: 18px; cursor: pointer;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    transition: background .2s, transform .1s;
+  }
+  .cell:hover:not(.taken) { background: rgba(243,235,221,.11); }
+  .cell:active:not(.taken) { transform: scale(.96); }
+  .cell.taken { cursor: default; }
+  .cell.dim { opacity: .35; transition: opacity .4s; }
+  .cell svg { position: absolute; inset: 18%; width: 64%; height: 64%; overflow: visible; }
+  .cell path, .cell circle { fill: none; stroke-width: 13; stroke-linecap: round; }
+  .cell .mx path { stroke: var(--x); stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw .22s ease-out forwards; }
+  .cell .mx path + path { animation-delay: .16s; }
+  .cell .mo circle { stroke: var(--o); stroke-dasharray: 260; stroke-dashoffset: 260; animation: draw .38s ease-out forwards; transform: rotate(-90deg); transform-origin: center; }
+  /* hayalet: üstüne gelince sıradaki işaret silik görünür */
+  .board.tx .cell:not(.taken):hover::after, .board.to .cell:not(.taken):hover::after {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: clamp(2.5rem, 12vw, 4.5rem); font-weight: 900; opacity: .14;
+  }
+  .board.tx .cell:not(.taken):hover::after { content: "X"; color: var(--x); }
+  .board.to .cell:not(.taken):hover::after { content: "O"; color: var(--o); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  svg.line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  svg.line line { stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 150; stroke-dashoffset: 150; animation: draw .45s .1s ease-out forwards; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.6)); }
+
+  .status { margin-top: 18px; font-size: 1.15rem; font-weight: 700; min-height: 1.6em; text-align: center; }
+  .status .x { color: var(--x); } .status .o { color: var(--o); }
+  .actions { display: flex; gap: 10px; margin-top: 12px; }
+  .btn {
+    font: inherit; font-weight: 800; padding: 10px 22px; border: 0; border-radius: 999px; cursor: pointer;
+    background: var(--o); color: #1d261b; box-shadow: 0 4px 0 #4c6b40;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #4c6b40; }
+  .btn.alt { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+  .hint { margin-top: 18px; font-size: .8rem; color: var(--muted); text-align: center; }
+  kbd { background: rgba(0,0,0,.3); border: 1px solid var(--border); border-radius: 5px; padding: 0 6px; font-family: inherit; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; width: 100%; height: 100%; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+</style>
+</head>
+<body>
+<a class="home" href="index.html">← Ana sayfa</a>
+<canvas id="confetti"></canvas>
+
+<h1><span class="x">X</span><span class="o">O</span><span class="x">X</span></h1>
+
+<div class="modes" role="tablist">
+  <button data-mode="cpu" class="on">Bilgisayara karşı</button>
+  <button data-mode="pvp">İki kişilik</button>
+</div>
+<div class="levels" id="levels">
+  <button data-lvl="easy">Kolay</button>
+  <button data-lvl="mid" class="on">Orta</button>
+  <button data-lvl="hard">Yenilmez</button>
+</div>
+
+<div class="score">
+  <div class="sx"><small id="nameX">Sen (X)</small><b id="scX">0</b></div>
+  <div class="sd"><small>Berabere</small><b id="scD">0</b></div>
+  <div class="so"><small id="nameO">Bilgisayar (O)</small><b id="scO">0</b></div>
+</div>
+
+<div class="board tx" id="board"></div>
+
+<div class="status" id="status"></div>
+<div class="actions">
+  <button class="btn" id="again">Yeni el</button>
+  <button class="btn alt" id="reset">Skoru sıfırla</button>
+</div>
+<p class="hint">Klavye: <kbd>1</kbd>–<kbd>9</kbd> kareler (numpad düzeni) · <kbd>R</kbd> yeni el · Her elde ilk başlayan değişir</p>
+
+<script>
+(() => {
+"use strict";
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $ = id => document.getElementById(id);
+const boardEl = $("board");
+
+let board, turn, starter = "X", over, mode = "cpu", level = "mid", busy = false;
+const score = JSON.parse(localStorage.getItem("xox-score") || '{"X":0,"O":0,"D":0}');
+
+/* ---------- Sesler ---------- */
+let actx;
+function beep(freqs, dur = .1, type = "triangle", vol = .08) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), v = actx.createGain();
+    o.type = type; o.connect(v); v.connect(actx.destination);
+    freqs.forEach((f, i) => o.frequency.setValueAtTime(f, t + i * dur / freqs.length));
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+
+/* ---------- Kareler ---------- */
+const cells = [];
+for (let i = 0; i < 9; i++) {
+  const c = document.createElement("button");
+  c.className = "cell"; c.setAttribute("aria-label", `Kare ${i + 1}`);
+  c.onclick = () => humanMove(i);
+  boardEl.appendChild(c); cells.push(c);
+}
+const lineSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+lineSvg.setAttribute("class", "line"); lineSvg.setAttribute("viewBox", "0 0 100 100");
+boardEl.appendChild(lineSvg);
+
+const MARK = {
+  X: '<svg class="mx" viewBox="0 0 100 100"><path d="M15 15 L85 85" pathLength="100"/><path d="M85 15 L15 85" pathLength="100"/></svg>',
+  O: '<svg class="mo" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" pathLength="260"/></svg>',
+};
+
+/* ---------- Oyun mantığı ---------- */
+function winner(b) {
+  for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return { p: b[l[0]], line: l };
+  return b.every(Boolean) ? { p: "D" } : null;
+}
+
+function newRound() {
+  board = Array(9).fill(null); over = false; busy = false;
+  turn = starter; starter = starter === "X" ? "O" : "X";
+  cells.forEach(c => { c.innerHTML = ""; c.className = "cell"; });
+  lineSvg.innerHTML = "";
+  render();
+  if (mode === "cpu" && turn === "O") cpuTurn();
+}
+
+function place(i, p) {
+  board[i] = p;
+  cells[i].innerHTML = MARK[p];
+  cells[i].classList.add("taken");
+  beep(p === "X" ? [520, 660] : [390, 330], .09);
+  const w = winner(board);
+  if (w) return finish(w);
+  turn = p === "X" ? "O" : "X";
+  render();
+  if (mode === "cpu" && turn === "O") cpuTurn();
+}
+
+function humanMove(i) {
+  if (over || busy || board[i]) return;
+  if (mode === "cpu" && turn !== "X") return;
+  place(i, turn);
+}
+
+function cpuTurn() {
+  busy = true; render();
+  setTimeout(() => { busy = false; if (!over) place(pickMove(), "O"); }, 420 + Math.random() * 300);
+}
+
+/* ---------- Bilgisayar: minimax (+ zorluğa göre hata payı) ---------- */
+function minimax(b, p, depth) {
+  const w = winner(b);
+  if (w) return { s: w.p === "O" ? 10 - depth : w.p === "X" ? depth - 10 : 0 };
+  let best = { s: p === "O" ? -Infinity : Infinity, i: -1 };
+  for (let i = 0; i < 9; i++) {
+    if (b[i]) continue;
+    b[i] = p;
+    const r = minimax(b, p === "O" ? "X" : "O", depth + 1);
+    b[i] = null;
+    if (p === "O" ? r.s > best.s : r.s < best.s) best = { s: r.s, i };
+  }
+  return best;
+}
+function pickMove() {
+  const free = board.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  const mistake = { easy: .65, mid: .25, hard: 0 }[level];
+  if (Math.random() < mistake) return free[Math.floor(Math.random() * free.length)];
+  if (free.length === 9) return [0, 2, 4, 6, 8][Math.floor(Math.random() * 5)];   // açılışta biraz çeşitlilik
+  return minimax(board.slice(), "O", 0).i;
+}
+
+/* ---------- Sonuç ---------- */
+function finish(w) {
+  over = true;
+  score[w.p]++;
+  localStorage.setItem("xox-score", JSON.stringify(score));
+  if (w.line) {
+    const ctr = i => [ (i % 3) * 35 + 15, Math.floor(i / 3) * 35 + 15 ];   // kare merkezleri (gap dahil yaklaşık)
+    const a = ctr(w.line[0]), b = ctr(w.line[2]);
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const ext = 9;                                                          // çizgiyi biraz uzat
+    lineSvg.innerHTML = `<line x1="${a[0] - dx / L * ext}" y1="${a[1] - dy / L * ext}" x2="${b[0] + dx / L * ext}" y2="${b[1] + dy / L * ext}" pathLength="150"/>`;
+    cells.forEach((c, i) => { if (!w.line.includes(i)) c.classList.add("dim"); });
+    const humanWon = mode === "pvp" || w.p === "X";
+    if (humanWon) { beep([523, 659, 784, 1046], .45, "square", .05); confetti(w.p); }
+    else beep([392, 330, 262], .45, "triangle", .1);
+  } else beep([440, 440], .25);
+  render(w);
+}
+
+function render(w) {
+  $("scX").textContent = score.X; $("scO").textContent = score.O; $("scD").textContent = score.D;
+  $("nameX").textContent = mode === "cpu" ? "Sen (X)" : "Oyuncu X";
+  $("nameO").textContent = mode === "cpu" ? "Bilgisayar (O)" : "Oyuncu O";
+  document.querySelector(".sx").classList.toggle("turn", !over && turn === "X");
+  document.querySelector(".so").classList.toggle("turn", !over && turn === "O");
+  boardEl.classList.toggle("tx", !over && turn === "X" && !busy);
+  boardEl.classList.toggle("to", !over && turn === "O" && mode === "pvp");
+  const tag = p => `<span class="${p.toLowerCase()}">${p}</span>`;
+  let s;
+  if (w) {
+    if (w.p === "D") s = "Berabere! 🤝";
+    else if (mode === "cpu") s = w.p === "X" ? "Kazandın! 🎉" : "Bilgisayar kazandı 🤖";
+    else s = `${tag(w.p)} kazandı! 🎉`;
+  } else if (mode === "cpu") s = turn === "X" ? `Sıra sende (${tag("X")})` : "Bilgisayar düşünüyor…";
+  else s = `Sıra: ${tag(turn)}`;
+  $("status").innerHTML = s;
+}
+
+/* ---------- Konfeti ---------- */
+const cv = $("confetti"), cx = cv.getContext("2d");
+let bits = [], raf = 0;
+function confetti(p) {
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = p === "X" ? ["#ff8fc4", "#ffd0e6", "#C9A66B", "#F3EBDD"] : ["#A8C686", "#6B8F5A", "#C9A66B", "#F3EBDD"];
+  for (let i = 0; i < 120; i++) bits.push({
+    x: innerWidth / 2, y: innerHeight * .45, vx: (Math.random() - .5) * 14, vy: -Math.random() * 12 - 3,
+    r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], life: 120 + Math.random() * 60,
+  });
+  if (!raf) raf = requestAnimationFrame(step);
+}
+function step() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  bits.forEach(b => {
+    b.vy += .35; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.r += b.vr; b.life--;
+    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c; cx.fillRect(-4, -2, 8, 4); cx.restore();
+  });
+  bits = bits.filter(b => b.life > 0 && b.y < cv.height + 20);
+  raf = bits.length ? requestAnimationFrame(step) : 0;
+}
+
+/* ---------- Kontroller ---------- */
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === b));
+  $("levels").classList.toggle("hide", mode !== "cpu");
+  starter = "X"; newRound();
+});
+document.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => {
+  level = b.dataset.lvl;
+  document.querySelectorAll("[data-lvl]").forEach(x => x.classList.toggle("on", x === b));
+  starter = "X"; newRound();
+});
+$("again").onclick = newRound;
+$("reset").onclick = () => { score.X = score.O = score.D = 0; localStorage.setItem("xox-score", JSON.stringify(score)); render(); };
+
+const NUMPAD = { 7: 0, 8: 1, 9: 2, 4: 3, 5: 4, 6: 5, 1: 6, 2: 7, 3: 8 };
+addEventListener("keydown", e => {
+  if (e.key in NUMPAD) humanMove(NUMPAD[e.key]);
+  else if (e.key === "r" || e.key === "R") newRound();
+});
+
+newRound();
+})();
+</script>
+</body>
+</html>
