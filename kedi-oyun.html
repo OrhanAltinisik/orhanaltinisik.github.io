@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kedi Madenci — 2D Blok Oyunu</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #0e1116; }
+  body {
+    font-family: system-ui, sans-serif;
+    color: #F3EBDD;
+    display: flex;
+    flex-direction: column;
+  }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, rgba(14,17,22,.9), rgba(14,17,22,0));
+    pointer-events: none;
+    z-index: 5;
+    flex-wrap: wrap;
+  }
+  #hud a {
+    pointer-events: auto;
+    color: #FFB3D9; text-decoration: none; font-weight: 700;
+    background: rgba(0,0,0,.35); padding: 6px 12px; border-radius: 999px;
+    border: 1px solid #FF6FB5;
+  }
+  #hud a:hover { background: #FF6FB5; color: #2a0618; }
+  .title { font-weight: 900; letter-spacing: .5px; }
+  .title span { color: #FFB3D9; }
+  .hint { font-size: 13px; opacity: .8; }
+  canvas { display: block; image-rendering: pixelated; touch-action: none; }
+  #bar {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 6px;
+    background: rgba(0,0,0,.45); border-radius: 12px; border: 1px solid #3a4150;
+    z-index: 5;
+  }
+  .slot {
+    width: 48px; height: 48px; border-radius: 8px;
+    background: #1b2029; border: 2px solid #333b47;
+    display: grid; place-items: center; position: relative;
+    cursor: pointer;
+  }
+  .slot.sel { border-color: #FFB3D9; box-shadow: 0 0 0 2px #FF6FB5 inset; }
+  .slot .num { position: absolute; top: 1px; left: 4px; font-size: 10px; opacity: .6; }
+  .slot .sw { width: 30px; height: 30px; border-radius: 5px; }
+  #touch {
+    position: fixed; inset: 0; z-index: 4; pointer-events: none;
+    display: none;
+  }
+  .pad {
+    position: absolute; pointer-events: auto;
+    width: 62px; height: 62px; border-radius: 50%;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+    display: grid; place-items: center; font-size: 26px; color: #fff;
+    user-select: none; -webkit-user-select: none;
+  }
+  #ovl {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(8,10,14,.92);
+    display: grid; place-items: center; text-align: center; padding: 24px;
+  }
+  #ovl .card {
+    max-width: 440px; background: rgba(243,235,221,.06);
+    border: 1px solid #FF6FB5; border-radius: 16px; padding: 28px;
+  }
+  #ovl h1 { color: #FFB3D9; font-size: 1.8rem; margin-bottom: 6px; }
+  #ovl p { opacity: .85; line-height: 1.6; margin-bottom: 8px; font-size: 14px; }
+  #ovl kbd {
+    background: #2a313d; border: 1px solid #444; border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 7px; font-family: inherit; font-size: 13px;
+  }
+  #ovl button {
+    margin-top: 16px; font: inherit; font-weight: 800; font-size: 18px;
+    padding: 12px 28px; border: 0; border-radius: 999px; cursor: pointer;
+    background: #FF6FB5; color: #2a0618;
+    box-shadow: 0 4px 0 #b3135f;
+  }
+  #ovl button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b3135f; }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <span class="title">Kedi <span>Madenci</span></span>
+  <span class="hint">Kaz, topla, inşa et — pembe elbiseli kedi</span>
+  <a href="index.html">← Ana sayfa</a>
+</div>
+
+<canvas id="c"></canvas>
+
+<div id="bar"></div>
+
+<div id="touch">
+  <div class="pad" id="tL" style="left:16px; bottom:90px;">◀</div>
+  <div class="pad" id="tR" style="left:92px; bottom:90px;">▶</div>
+  <div class="pad" id="tJ" style="right:92px; bottom:90px;">▲</div>
+  <div class="pad" id="tD" style="right:16px; bottom:90px; font-size:15px;">kaz/koy</div>
+</div>
+
+<div id="ovl">
+  <div class="card">
+    <h1>🐱 Kedi Madenci</h1>
+    <p>Pembe elbiseli bir kedisin. Blokları kaz, topla ve istediğin yere koy.</p>
+    <p>
+      <kbd>A</kbd> <kbd>D</kbd> yürü &nbsp;·&nbsp; <kbd>W</kbd>/<kbd>Boşluk</kbd> zıpla<br>
+      <b>Sol tık</b> blok kaz &nbsp;·&nbsp; <b>Sağ tık</b> blok koy<br>
+      <kbd>1</kbd>–<kbd>9</kbd> veya fare tekerleği: blok seç
+    </p>
+    <p style="opacity:.6; font-size:12px;">Telefonda ekrandaki tuşlarla oyna.</p>
+    <button id="start">Oyuna başla</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const TILE = 28;
+  const W = 220, H = 80;          // dünya boyutu (tile)
+  const GRAV = 0.045 * TILE;
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+
+  // ---------- blok türleri ----------
+  // solid: üstüne basılır mı; renkler elle çizilen doku için
+  const AIR = 0;
+  const BLOCKS = {
+    1: { name: "Çimen",  solid: true,  top: "#6fbf4a", a: "#4c8f35", b: "#6b4a2f", grass: true },
+    2: { name: "Toprak", solid: true,  a: "#8a5a37", b: "#6b4428" },
+    3: { name: "Taş",    solid: true,  a: "#8c93a0", b: "#6c727d" },
+    4: { name: "Odun",   solid: true,  a: "#9a6b3f", b: "#79522f", wood: true },
+    5: { name: "Yaprak", solid: true,  a: "#4fae55", b: "#3b8540", leaf: true },
+    6: { name: "Kum",    solid: true,  a: "#e3cf8f", b: "#c9b472" },
+    7: { name: "Tahta",  solid: true,  a: "#c69355", b: "#a9793f", plank: true },
+    8: { name: "Cam",    solid: true,  a: "#bfe6ff", b: "#9fd0f0", glass: true },
+    9: { name: "Pembe Yün", solid: true, a: "#ff8fc4", b: "#f05ca0" },
+  };
+  const HOT = [1,2,3,4,5,6,7,8,9];
+  let sel = 0;
+
+  // ---------- dünya üretimi ----------
+  const world = new Uint8Array(W * H);
+  const idx = (x, y) => y * W + x;
+  const get = (x, y) => (x < 0 || x >= W || y < 0 || y >= H) ? AIR : world[idx(x, y)];
+  const set = (x, y, v) => { if (x>=0&&x<W&&y>=0&&y<H) world[idx(x,y)] = v; };
+
+  // basit değer-gürültü (tohumlu) ile tepe hattı
+  let seed = (Math.random() * 1e9) | 0;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) & 0x7fffffff; return seed / 0x7fffffff; };
+  function noise1D(n, amp, scale) {
+    const r = []; for (let i=0;i<n;i++) r.push(rnd());
+    return (x) => {
+      const p = x / scale, i = Math.floor(p), f = p - i;
+      const a = r[((i % n)+n)%n], b = r[(((i+1) % n)+n)%n];
+      const t = f*f*(3-2*f);
+      return (a + (b-a)*t) * amp;
+    };
+  }
+  function generate() {
+    world.fill(AIR);
+    const base = Math.floor(H * 0.45);
+    const h1 = noise1D(64, 7, 9);
+    const h2 = noise1D(64, 3, 3);
+    const heights = [];
+    for (let x = 0; x < W; x++) {
+      const h = Math.floor(base + h1(x) + h2(x));
+      heights[x] = h;
+      for (let y = h; y < H; y++) {
+        let b;
+        if (y === h) b = 1;                 // çimen
+        else if (y < h + 4) b = 2;          // toprak
+        else b = 3;                         // taş
+        set(x, y, b);
+      }
+      // sahil kumu
+      if (h > base + 4) for (let y=h; y<h+3; y++) if (get(x,y)===1||get(x,y)===2) set(x,y,6);
+    }
+    // mağaralar
+    for (let x=2;x<W-2;x++) for (let y=base+6;y<H-2;y++) {
+      if (get(x,y)===3 && rnd()<0.012) {
+        const r = 1 + (rnd()*2|0);
+        for (let dx=-r;dx<=r;dx++) for (let dy=-r;dy<=r;dy++)
+          if (dx*dx+dy*dy<=r*r && get(x+dx,y+dy)===3) set(x+dx,y+dy,AIR);
+      }
+    }
+    // ağaçlar
+    for (let x = 4; x < W - 4; x++) {
+      if (rnd() < 0.08) {
+        const g = heights[x];
+        if (get(x, g) !== 1) continue;
+        const th = 3 + (rnd()*3|0);
+        for (let i=1;i<=th;i++) set(x, g-i, 4);
+        const ty = g - th;
+        for (let dx=-2;dx<=2;dx++) for (let dy=-2;dy<=1;dy++) {
+          if (Math.abs(dx)===2 && dy<=-1) continue;
+          if (get(x+dx,ty+dy)===AIR) set(x+dx,ty+dy,5);
+        }
+        set(x, ty-1, 5); set(x-1,ty,5); set(x+1,ty,5);
+        x += 2;
+      }
+    }
+    return heights[Math.floor(W/2)];
+  }
+
+  // ---------- oyuncu (kedi) ----------
+  const player = {
+    x: W/2 * TILE,
+    y: 0,
+    w: TILE*0.8, h: TILE*1.05,
+    vx: 0, vy: 0,
+    onGround: false,
+    face: 1,
+    walk: 0,
+  };
+  function spawn() {
+    const g = generate();
+    player.x = (W/2) * TILE;
+    player.y = (g - 3) * TILE;
+    player.vx = player.vy = 0;
+  }
+
+  // ---------- fizik ----------
+  function solidAt(px, py) {
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+    const b = BLOCKS[get(tx, ty)];
+    return b && b.solid;
+  }
+  function collideAABB(nx, ny) {
+    const x0 = Math.floor(nx / TILE), x1 = Math.floor((nx + player.w) / TILE);
+    const y0 = Math.floor(ny / TILE), y1 = Math.floor((ny + player.h) / TILE);
+    for (let x=x0;x<=x1;x++) for (let y=y0;y<=y1;y++) {
+      const b = BLOCKS[get(x,y)]; if (b && b.solid) return true;
+    }
+    return false;
+  }
+  const keys = {};
+  const SPEED = 0.17 * TILE;
+  const JUMP = 0.72 * TILE;
+
+  function update() {
+    let move = 0;
+    if (keys["a"] || keys["arrowleft"] || touch.l) move -= 1;
+    if (keys["d"] || keys["arrowright"] || touch.r) move += 1;
+    player.vx = move * SPEED;
+    if (move) player.face = move;
+    if ((keys["w"]||keys[" "]||keys["arrowup"]||touch.j) && player.onGround) {
+      player.vy = -JUMP; player.onGround = false;
+    }
+    player.vy += GRAV;
+    if (player.vy > TILE*0.9) player.vy = TILE*0.9;
+
+    // x ekseni
+    let nx = player.x + player.vx;
+    if (!collideAABB(nx, player.y)) player.x = nx;
+    else { while(!collideAABB(player.x + Math.sign(player.vx), player.y)) player.x += Math.sign(player.vx); player.vx = 0; }
+
+    // y ekseni
+    let ny = player.y + player.vy;
+    player.onGround = false;
+    if (!collideAABB(player.x, ny)) player.y = ny;
+    else {
+      if (player.vy > 0) player.onGround = true;
+      while(!collideAABB(player.x, player.y + Math.sign(player.vy))) player.y += Math.sign(player.vy);
+      player.vy = 0;
+    }
+    // dünya sınırı
+    if (player.x < 0) player.x = 0;
+    if (player.x > W*TILE - player.w) player.x = W*TILE - player.w;
+    if (player.y > H*TILE) spawn();
+
+    if (move && player.onGround) player.walk += 0.25; else player.walk *= 0.8;
+  }
+
+  // ---------- kamera ----------
+  const cam = { x: 0, y: 0 };
+  function updateCam() {
+    cam.x = player.x + player.w/2 - canvas.width/2;
+    cam.y = player.y + player.h/2 - canvas.height/2;
+    cam.x = Math.max(0, Math.min(W*TILE - canvas.width, cam.x));
+    cam.y = Math.max(0, Math.min(H*TILE - canvas.height, cam.y));
+  }
+
+  // ---------- çizim ----------
+  function drawBlock(b, px, py) {
+    if (b.glass) {
+      ctx.fillStyle = "rgba(170,220,255,.35)";
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.strokeStyle = b.b; ctx.lineWidth = 2;
+      ctx.strokeRect(px+1, py+1, TILE-2, TILE-2);
+      return;
+    }
+    ctx.fillStyle = b.a;
+    ctx.fillRect(px, py, TILE, TILE);
+    // alt gölge
+    ctx.fillStyle = b.b;
+    ctx.fillRect(px, py + TILE - 6, TILE, 6);
+    ctx.fillRect(px + TILE - 6, py, 6, TILE);
+    if (b.grass) { ctx.fillStyle = b.top; ctx.fillRect(px, py, TILE, 7); }
+    if (b.wood) { ctx.fillStyle = b.b; ctx.fillRect(px+TILE/2-2,py,4,TILE); }
+    if (b.leaf) {
+      ctx.fillStyle = "rgba(255,255,255,.08)";
+      ctx.fillRect(px+4,py+4,5,5); ctx.fillRect(px+16,py+12,5,5);
+    }
+    if (b.plank) { ctx.fillStyle = b.b; ctx.fillRect(px, py+TILE/2-1, TILE, 2); }
+  }
+
+  function drawCat() {
+    const s = TILE / 28; // ölçek
+    const px = Math.round(player.x - cam.x);
+    const py = Math.round(player.y - cam.y);
+    const f = player.face;
+    ctx.save();
+    ctx.translate(px + player.w/2, py + player.h/2);
+    ctx.scale(f, 1);
+    const bob = Math.sin(player.walk) * 1.5;
+
+    const PINK = "#ff8fc4", PINK_D = "#f05ca0";
+    const FUR = "#f3b14e", FUR_D = "#d9922f", DARK = "#2a1810";
+
+    // kuyruk
+    ctx.strokeStyle = FUR; ctx.lineWidth = 5*s; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-6*s, 6*s);
+    ctx.quadraticCurveTo(-16*s, 4*s + Math.sin(player.walk*0.8)*3, -13*s, -6*s);
+    ctx.stroke();
+
+    // bacaklar (yürüme)
+    const legSwing = Math.sin(player.walk) * 4 * s;
+    ctx.fillStyle = FUR_D;
+    ctx.fillRect(-5*s, 10*s, 4*s, 6*s + legSwing);
+    ctx.fillRect(2*s, 10*s, 4*s, 6*s - legSwing);
+
+    // pembe elbise
+    ctx.fillStyle = PINK;
+    ctx.beginPath();
+    ctx.moveTo(-8*s, 14*s);
+    ctx.lineTo(-6*s, -2*s + bob);
+    ctx.lineTo(7*s, -2*s + bob);
+    ctx.lineTo(9*s, 14*s);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = PINK_D;
+    ctx.fillRect(-8*s, 12*s, 17*s, 2.5*s);        // etek kenarı
+    // fiyonk
+    ctx.fillStyle = PINK_D;
+    ctx.beginPath(); ctx.arc(0, 1*s + bob, 2.2*s, 0, 7); ctx.fill();
+
+    // gövde üstü/omuz (kürk)
+    ctx.fillStyle = FUR;
+    ctx.fillRect(-6*s, -4*s + bob, 13*s, 5*s);
+
+    // kafa
+    ctx.fillStyle = FUR;
+    ctx.beginPath(); ctx.arc(1*s, -9*s + bob, 8*s, 0, 7); ctx.fill();
+    // kulaklar
+    ctx.fillStyle = FUR;
+    ctx.beginPath(); ctx.moveTo(-6*s,-13*s+bob); ctx.lineTo(-7*s,-20*s+bob); ctx.lineTo(-1*s,-15*s+bob); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8*s,-13*s+bob); ctx.lineTo(9*s,-20*s+bob); ctx.lineTo(3*s,-15*s+bob); ctx.fill();
+    ctx.fillStyle = PINK_D;
+    ctx.beginPath(); ctx.moveTo(-5*s,-14*s+bob); ctx.lineTo(-6*s,-18*s+bob); ctx.lineTo(-2*s,-15*s+bob); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(7*s,-14*s+bob); ctx.lineTo(8*s,-18*s+bob); ctx.lineTo(4*s,-15*s+bob); ctx.fill();
+
+    // yüz
+    ctx.fillStyle = DARK;
+    ctx.beginPath(); ctx.arc(-2*s, -10*s+bob, 1.4*s, 0, 7); ctx.fill();   // göz
+    ctx.beginPath(); ctx.arc(4*s, -10*s+bob, 1.4*s, 0, 7); ctx.fill();
+    ctx.fillStyle = PINK_D;
+    ctx.beginPath(); ctx.arc(1*s, -7*s+bob, 1.1*s, 0, 7); ctx.fill();      // burun
+    // bıyık
+    ctx.strokeStyle = DARK; ctx.lineWidth = 1*s;
+    ctx.beginPath();
+    ctx.moveTo(3*s,-7*s+bob); ctx.lineTo(9*s,-8*s+bob);
+    ctx.moveTo(3*s,-6*s+bob); ctx.lineTo(9*s,-5*s+bob);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // imleç / vurgu
+  let mouseTX = -1, mouseTY = -1, mousePX = 0, mousePY = 0;
+  const REACH = 5; // tile cinsinden
+  function inReach(tx, ty) {
+    const cx = (player.x + player.w/2)/TILE, cy = (player.y + player.h/2)/TILE;
+    return Math.hypot(tx+0.5-cx, ty+0.5-cy) <= REACH;
+  }
+
+  function render() {
+    // gökyüzü
+    const g = ctx.createLinearGradient(0,0,0,canvas.height);
+    g.addColorStop(0, "#7ec0ee"); g.addColorStop(1, "#cfeaff");
+    ctx.fillStyle = g; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const x0 = Math.floor(cam.x / TILE), x1 = Math.ceil((cam.x+canvas.width)/TILE);
+    const y0 = Math.floor(cam.y / TILE), y1 = Math.ceil((cam.y+canvas.height)/TILE);
+    for (let x=x0;x<=x1;x++) for (let y=y0;y<=y1;y++) {
+      const id = get(x,y); if (!id) continue;
+      drawBlock(BLOCKS[id], x*TILE - cam.x, y*TILE - cam.y);
+    }
+
+    // seçili kare vurgusu
+    mouseTX = Math.floor((mousePX + cam.x) / TILE);
+    mouseTY = Math.floor((mousePY + cam.y) / TILE);
+    if (mouseTX>=0 && mouseTY>=0) {
+      ctx.strokeStyle = inReach(mouseTX,mouseTY) ? "rgba(255,143,196,.95)" : "rgba(255,255,255,.3)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mouseTX*TILE-cam.x+1, mouseTY*TILE-cam.y+1, TILE-2, TILE-2);
+    }
+
+    drawCat();
+  }
+
+  // ---------- madencilik / inşa ----------
+  function mineAt(tx, ty) {
+    if (!inReach(tx,ty)) return;
+    if (get(tx,ty) !== AIR) set(tx,ty,AIR);
+  }
+  function placeAt(tx, ty) {
+    if (!inReach(tx,ty)) return;
+    if (get(tx,ty) !== AIR) return;
+    // oyuncunun içine blok koyma
+    const bx0 = Math.floor(player.x/TILE), bx1 = Math.floor((player.x+player.w)/TILE);
+    const by0 = Math.floor(player.y/TILE), by1 = Math.floor((player.y+player.h)/TILE);
+    if (tx>=bx0&&tx<=bx1&&ty>=by0&&ty<=by1) return;
+    set(tx,ty, HOT[sel]);
+  }
+
+  // ---------- girdi ----------
+  const touch = { l:false, r:false, j:false };
+
+  canvas.addEventListener("mousemove", e => {
+    const r = canvas.getBoundingClientRect();
+    mousePX = e.clientX - r.left; mousePY = e.clientY - r.top;
+  });
+  canvas.addEventListener("mousedown", e => {
+    e.preventDefault();
+    const tx = Math.floor((mousePX+cam.x)/TILE), ty = Math.floor((mousePY+cam.y)/TILE);
+    if (e.button === 0) mineAt(tx,ty);
+    else if (e.button === 2) placeAt(tx,ty);
+  });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    sel = (sel + (e.deltaY>0?1:-1) + HOT.length) % HOT.length;
+    drawBar();
+  }, { passive:false });
+
+  addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k>="1" && k<="9") { sel = Math.min(HOT.length-1, +k-1); drawBar(); }
+    if (k===" ") e.preventDefault();
+  });
+  addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+  // dokunmatik
+  function bindPad(el, on) {
+    const set = v => ev => { ev.preventDefault(); touch[on] = v; };
+    el.addEventListener("touchstart", set(true), {passive:false});
+    el.addEventListener("touchend", set(false));
+    el.addEventListener("touchcancel", set(false));
+  }
+  bindPad(document.getElementById("tL"), "l");
+  bindPad(document.getElementById("tR"), "r");
+  bindPad(document.getElementById("tJ"), "j");
+  // kaz/koy: kısa dokunuş kaz, uzun basılı tut koy
+  const tD = document.getElementById("tD");
+  let holdT;
+  tD.addEventListener("touchstart", e => {
+    e.preventDefault();
+    const cx = Math.floor((player.x+player.w/2)/TILE) + player.face;
+    const cy = Math.floor((player.y+player.h/2)/TILE);
+    holdT = setTimeout(() => placeAt(cx, cy), 10);
+    // kazma: önündeki/ayak altındaki bloğu
+    mineAt(Math.floor((player.x+player.w/2)/TILE)+player.face, cy);
+  }, {passive:false});
+  tD.addEventListener("touchend", () => clearTimeout(holdT));
+
+  if ("ontouchstart" in window) document.getElementById("touch").style.display = "block";
+
+  // ---------- hotbar UI ----------
+  const bar = document.getElementById("bar");
+  function drawBar() {
+    bar.innerHTML = "";
+    HOT.forEach((id, i) => {
+      const b = BLOCKS[id];
+      const d = document.createElement("div");
+      d.className = "slot" + (i===sel ? " sel" : "");
+      d.title = b.name;
+      d.innerHTML = `<span class="num">${i+1}</span>`;
+      const sw = document.createElement("div");
+      sw.className = "sw";
+      sw.style.background = b.glass ? "rgba(170,220,255,.5)" : b.a;
+      sw.style.boxShadow = `inset 0 -6px 0 ${b.b}`;
+      d.appendChild(sw);
+      d.addEventListener("click", () => { sel = i; drawBar(); });
+      bar.appendChild(d);
+    });
+  }
+  drawBar();
+
+  // ---------- döngü ----------
+  function resize() {
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+  }
+  addEventListener("resize", resize);
+  resize();
+
+  let running = false;
+  function loop() {
+    if (!running) return;
+    update(); updateCam(); render();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById("start").addEventListener("click", () => {
+    document.getElementById("ovl").style.display = "none";
+    spawn();
+    running = true;
+    loop();
+  });
+})();
+</script>
+</body>
+</html>
