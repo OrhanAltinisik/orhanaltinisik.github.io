@@ -174,21 +174,24 @@ p + p { margin-top: 12px; }
   margin-bottom: 40px;
 }
 
-/* Pixel-art avatar, oimo.io style: crisp pixels, fading bottom edge, jelly physics in script.js */
 .avatar {
-  width: 236px; height: 236px;
-  margin-bottom: 18px;
+  width: 148px; height: 148px;
+  border-radius: 34% 66% 61% 39% / 44% 38% 62% 56%;
+  background: linear-gradient(135deg, var(--moss), var(--gold));
+  display: grid; place-items: center;
+  font-size: 3rem; font-weight: 900; color: #F3EBDD;
+  overflow: hidden;
+  box-shadow: 0 0 0 6px var(--surface), 0 0 60px rgba(168, 198, 134, 0.35);
+  animation: blob 10s ease-in-out infinite;
+  margin-bottom: 28px;
   cursor: pointer;
   user-select: none;
-  touch-action: none;
 }
-.avatar canvas {
-  width: 100%; height: 100%;
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 94%);
-          mask-image: linear-gradient(180deg, #000 70%, transparent 94%);
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+@keyframes blob {
+  0%, 100% { border-radius: 34% 66% 61% 39% / 44% 38% 62% 56%; }
+  33%      { border-radius: 58% 42% 37% 63% / 56% 61% 39% 44%; }
+  66%      { border-radius: 45% 55% 68% 32% / 35% 52% 48% 65%; }
 }
 
 .eyebrow {
