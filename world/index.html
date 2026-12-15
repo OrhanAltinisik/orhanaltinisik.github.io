@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Pixelia — a pixel world</title>
-<meta name="description" content="Make your own pixel character, explore six towns through four seasons and step inside houses to paint and play.">
+<meta name="description" content="Make your own pixel character, explore six towns through four seasons, step inside houses to paint and play, and meet your friends online.">
 <meta name="theme-color" content="#1d261b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%237cc464'/><rect x='3' y='5' width='10' height='9' fill='%23f3e6cf'/><path d='M2 6h12L8 1z' fill='%23c8553d'/><rect x='7' y='9' width='2' height='5' fill='%238b5a2b'/></svg>">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <canvas id="game" aria-label="Pixelia game world"></canvas>
@@ -19,7 +19,8 @@
     </div>
     <div class="hud-r">
       <div id="seasons" class="seasons"></div>
-      <div class="coins" title="Coins (earn them in Hop Quest)">🪙 <b id="coins">0</b></div>
+      <button id="btnNet" title="Play online with friends (O)" data-st="off">🌐 <b id="netCount">off</b></button>
+      <div class="coins" title="Coins (earn them in the mini-games)">🪙 <b id="coins">0</b></div>
       <button id="btnMap" title="Travel (M)">🗺 <span>Travel</span></button>
       <button id="btnWard" title="Wardrobe (C)">👕 <span>Wardrobe</span></button>
       <button id="btnSet" title="Settings">⚙</button>
@@ -38,6 +39,15 @@
   <canvas id="mini" title="Map of this place"></canvas>
   <div id="banner"></div>
   <div id="toast"></div>
+  <div id="chat">
+    <div id="chatLog" class="ch-log" aria-live="polite"></div>
+    <div class="ch-bar">
+      <button id="btnChat" class="ch-open" title="Chat (T)">💬</button>
+      <input id="chatIn" maxlength="160" placeholder="Say something… (Enter to send)" autocomplete="off" spellcheck="false">
+      <button id="chatSend">Send</button>
+    </div>
+    <div id="chatEmo" class="ch-emo"></div>
+  </div>
   <div id="touch"><div id="joy"><i></i></div><button id="actBtn">A</button></div>
 
   <div id="travel" class="overlay"></div>
@@ -45,15 +55,25 @@
   <div id="creator" class="overlay"></div>
   <div id="paint" class="overlay"></div>
   <div id="hop" class="overlay"></div>
+  <div id="mg" class="overlay"></div>
+  <div id="shop" class="overlay"></div>
+  <div id="online" class="overlay"></div>
   <div id="title" class="overlay"></div>
   <div id="fade"></div>
 
-  <script src="js/util.js?v=1"></script>
-  <script src="js/avatar.js?v=1"></script>
-  <script src="js/world.js?v=1"></script>
-  <script src="js/creator.js?v=1"></script>
-  <script src="js/paint.js?v=1"></script>
-  <script src="js/hop.js?v=1"></script>
-  <script src="js/main.js?v=1"></script>
+  <script src="js/util.js?v=2"></script>
+  <script src="js/avatar.js?v=2"></script>
+  <script src="js/world.js?v=2"></script>
+  <script src="js/creator.js?v=2"></script>
+  <script src="js/paint.js?v=2"></script>
+  <script src="js/hop.js?v=2"></script>
+  <script src="js/mg.js?v=2"></script>
+  <script src="js/pets.js?v=2"></script>
+  <script src="js/net.js?v=2"></script>
+  <script src="js/chop.js?v=2"></script>
+  <script src="js/scoop.js?v=2"></script>
+  <script src="js/cinema.js?v=2"></script>
+  <script src="js/duel.js?v=2"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>

@@ -327,6 +327,18 @@ const WD = (() => {
     }),
     sofa: v => mk(36, 24, p => { const c = ['#6c5ce7', '#e8505b', '#3fa66b'][v % 3]; p.R(2, 2, 32, 10, U.shade(c, -0.2)); p.R(2, 10, 32, 10, c); p.R(2, 8, 5, 13, U.shade(c, -0.3)); p.R(29, 8, 5, 13, U.shade(c, -0.3)); p.R(4, 20, 2, 3, '#3b3b48'); p.R(30, 20, 2, 3, '#3b3b48'); }),
     notice: () => mk(20, 26, p => { p.R(3, 2, 14, 14, '#b27b47'); p.R(5, 4, 10, 10, '#fff8e6'); p.R(6, 6, 8, 1, '#8a8aa0'); p.R(6, 8, 6, 1, '#8a8aa0'); p.R(6, 10, 7, 1, '#8a8aa0'); p.P(10, 4, '#e8505b'); p.R(9, 16, 2, 9, '#7a5233'); }),
+    icecounter: () => mk(66, 34, p => {
+      p.R(2, 10, 62, 22, '#fff6ea'); p.R(2, 10, 62, 3, '#ff8fb1'); for (let x = 2; x < 64; x += 6) p.R(x, 14, 3, 18, '#ffd6e3');
+      p.R(4, 3, 58, 8, '#cde9f6'); ['#fff1d6', '#7a4a2b', '#ff8fb1', '#9be3c8', '#8fa8ff', '#ffb347'].forEach((c, i) => p.oval(10 + i * 9.5, 7, 3.4, 2.4, c));
+    }),
+    freezer: () => mk(34, 38, p => { p.R(2, 4, 30, 32, '#e9f4fb'); p.R(4, 6, 26, 14, '#9fd8ff'); p.R(4, 6, 26, 3, '#cde9f6'); p.R(2, 22, 30, 2, '#b9cadb'); p.R(14, 26, 6, 2, '#8a8aa0'); }),
+    cafetable: () => mk(22, 22, p => { p.oval(11, 7, 9, 4, '#ff8fb1'); p.oval(11, 6.5, 8, 3, '#ffd6e3'); p.R(10, 9, 2, 10, '#8a8aa0'); p.R(6, 19, 10, 2, '#8a8aa0'); p.oval(9, 5, 1.5, 1.5, '#fff1d6'); }),
+    chopblock: () => mk(34, 26, p => { p.R(6, 8, 22, 16, '#7a5233'); p.oval(17, 8, 11, 4, '#d9b27a'); p.ring(17, 8, 7, 2.6, 1, '#b48a56'); p.tube([[19, 8], [25, 0]], 0.9, 0.9, '#6b4a2b'); p.poly([[14, 4], [20, 2], [21, 8], [16, 9]], '#b4b4c0'); }),
+    woodpile: (v, s) => mk(34, 26, p => { for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { const x = 6 + i * 7 + r * 3.5, y = 20 - r * 6; p.oval(x, y, 3.6, 3.2, '#9a6a3c'); p.oval(x, y, 2.2, 1.9, '#d9b27a'); } }),
+    fireplace: () => mk(38, 42, p => { p.R(2, 4, 34, 36, '#8b8b98'); p.R(2, 4, 34, 4, '#6c6c7a'); for (let y = 10; y < 40; y += 5) p.R(2, y, 34, 1, '#7c7c8a'); p.R(9, 18, 20, 20, '#2a1e2c'); p.poly([[11, 38], [15, 26], [19, 32], [23, 24], [27, 38]], '#ff7a3d'); p.poly([[14, 38], [19, 29], [24, 38]], '#ffd166'); }),
+    screen: () => mk(130, 48, p => { p.R(2, 2, 126, 40, '#1f1f2e'); p.R(5, 5, 120, 34, '#f4f1ea'); p.R(0, 0, 8, 46, '#a8263a'); p.R(122, 0, 8, 46, '#a8263a'); for (let y = 2; y < 46; y += 4) { p.R(2, y, 4, 1, '#7a1a2a'); p.R(124, y, 4, 1, '#7a1a2a'); } }),
+    seat: () => mk(18, 22, p => { p.R(2, 2, 14, 10, '#a8263a'); p.R(2, 2, 14, 2, '#d9475a'); p.R(1, 11, 16, 7, '#c23347'); p.R(2, 18, 2, 3, '#2a1e2c'); p.R(14, 18, 2, 3, '#2a1e2c'); }),
+    pen: () => mk(50, 34, p => { for (let x = 1; x < 50; x += 6) p.R(x, 2, 2, 30, '#b27b47'); p.R(0, 6, 50, 2, '#d9a35a'); p.R(0, 24, 50, 2, '#d9a35a'); p.oval(25, 26, 10, 3, '#e9d8a4'); }),
     counter: () => mk(50, 26, p => { p.R(2, 4, 46, 20, '#9a6a3c'); p.R(2, 4, 46, 3, '#d9a35a'); p.R(8, 0, 8, 5, '#ffe3b0'); p.R(30, 1, 6, 4, '#c98a3e'); }),
   };
   function sprite(type, v, season) {
@@ -345,6 +357,8 @@ const WD = (() => {
     stall: { solid: 1, fw: 2 }, seasonal: { solid: 0 }, campfire: { solid: 1, light: 90, warm: 1 },
     easel: { solid: 1, fw: 2 }, arcade: { solid: 1 }, claw: { solid: 1, fw: 2 }, bed: { solid: 1, fw: 2, fh: 2 }, table: { solid: 1, fw: 2 },
     plant: { solid: 1 }, shelf: { solid: 1, fw: 2 }, paints: { solid: 1, fw: 2 }, sofa: { solid: 1, fw: 2 }, notice: { solid: 1 }, counter: { solid: 1, fw: 3 },
+    icecounter: { solid: 1, fw: 4 }, freezer: { solid: 1, fw: 2 }, cafetable: { solid: 1 }, chopblock: { solid: 1, fw: 2 }, woodpile: { solid: 1, fw: 2 }, fireplace: { solid: 1, fw: 2, fh: 1 },
+    screen: { solid: 1, fw: 8 }, seat: { solid: 1 }, pen: { solid: 1, fw: 3, fh: 2 },
   };
 
   // ======================================================================= buildings
@@ -441,6 +455,10 @@ const WD = (() => {
         p.R(sx, sy, 18, 10, '#5a3b25'); p.R(sx + 1, sy + 1, 16, 8, '#f4e6b0');
         if (icon === 'paint') { p.oval(sx + 9, sy + 5, 5, 3.4, '#d9a35a'); p.P(sx + 7, sy + 4, '#e8505b'); p.P(sx + 9, sy + 3, '#4cc9f0'); p.P(sx + 11, sy + 4, '#7bd389'); p.P(sx + 10, sy + 6, '#ffd166'); }
         else if (icon === 'arcade') { p.R(sx + 4, sy + 4, 10, 4, '#3a3458'); p.R(sx + 6, sy + 2, 1, 3, '#3a3458'); p.oval(sx + 6.5, sy + 2, 1.4, 1.4, '#e8505b'); p.P(sx + 11, sy + 5, '#ffd166'); }
+        else if (icon === 'icecream') { p.poly([[sx + 6, sy + 5], [sx + 12, sy + 5], [sx + 9, sy + 9.5]], '#d9a35a'); p.oval(sx + 9, sy + 4, 3, 2.4, '#ff8fb1'); p.P(sx + 8, sy + 3, '#ffffff'); }
+        else if (icon === 'chop') { p.R(sx + 8, sy + 2, 1, 7, '#8b5a2b'); p.R(sx + 9, sy + 2, 4, 3, '#9a9aa8'); p.R(sx + 4, sy + 7, 4, 2, '#b27b47'); }
+        else if (icon === 'cinema') { p.R(sx + 4, sy + 2, 10, 7, '#2a1e2c'); for (let i = 0; i < 4; i++) { p.P(sx + 5 + i * 2.5, sy + 3, '#ffffff'); p.P(sx + 5 + i * 2.5, sy + 7, '#ffffff'); } p.R(sx + 6, sy + 4, 6, 3, '#ffd166'); }
+        else if (icon === 'pets') { p.oval(sx + 9, sy + 6, 2.4, 2, '#8b5a2b'); for (const dx of [-3, -1, 1, 3]) p.P(sx + 9 + dx, sy + 3 - (Math.abs(dx) > 2 ? -1 : 0), '#8b5a2b'); }
         else { p.R(sx + 5, sy + 4, 8, 1, '#8b5a2b'); p.R(sx + 5, sy + 6, 6, 1, '#8b5a2b'); }
       }
     });
@@ -500,10 +518,9 @@ const WD = (() => {
     for (let j = y - dist; j <= y + dist; j++) for (let i = x - dist; i <= x + dist; i++) if (types.includes(getT(m, i, j))) return true;
     return false;
   }
-  let bldId = 0;
   function bld(m, x, y, w, h, style, name, kind = 'home', o = {}) {
     if (occupied(m, x, y, w, h, null, 0)) { console.warn('building overlaps', name); }
-    const b = Object.assign({ id: m.id + (bldId++), x, y, w, h, style, name, kind, icon: kind === 'paint' ? 'paint' : kind === 'arcade' ? 'arcade' : 'plain' }, o);
+    const b = Object.assign({ id: m.id + ':' + m.blds.length, x, y, w, h, style, name, kind, icon: kind === 'home' ? 'plain' : kind }, o);
     b.door = { tx: x + Math.floor(w / 2), ty: y + h - 1 };
     b.dx = (b.door.tx + 0.5) * T; b.dy = (y + h) * T;
     m.blds.push(b);
@@ -571,7 +588,7 @@ const WD = (() => {
       bld(m, 9, 29, 6, 4, 'cottage', 'Flower Shop', 'home', { colors: { roof: '#ff8fb1' } });
       bld(m, 16, 29, 6, 4, 'cottage', 'Cozy Home', 'home', { colors: { roof: '#3fa66b' } });
       bld(m, 34, 29, 6, 4, 'cottage', 'Tea House', 'home', { colors: { roof: '#7a2e5e' } });
-      bld(m, 42, 29, 6, 4, 'cottage', 'Toy Shop', 'home', { colors: { roof: '#4cc9f0' } });
+      bld(m, 42, 29, 6, 4, 'cottage', 'Pet Shop', 'pets', { colors: { roof: '#4cc9f0' } });
       blob(m, 46, 40.5, 6.5, 3, G.WATER);
       for (const [x, y] of [[23, 18], [36, 18], [23, 26], [36, 26]]) tryObj(m, 'lamp', x, y, [G.STONE]);
       for (const y of [10, 22, 34]) lampsAlong(m, y, 4, 55, 7);
@@ -597,7 +614,7 @@ const WD = (() => {
       bld(m, 44, 7, 6, 4, 'cottage', "Captain's House", 'home', { colors: { roof: '#e8505b', wall: '#e9f4fb' } });
       bld(m, 14, 19, 6, 4, 'cottage', 'Boat House', 'home', { colors: { roof: '#8b5a2b', wall: '#d9b27a' } });
       bld(m, 22, 19, 6, 4, 'cottage', 'Surf Shack', 'home', { colors: { roof: '#40e0d0', wall: '#fff1b0' } });
-      bld(m, 37, 19, 6, 4, 'cottage', 'Ice Cream Parlor', 'home', { colors: { roof: '#ff8fb1', wall: '#fffdf6' } });
+      bld(m, 37, 19, 6, 4, 'cottage', 'Ice Cream Parlor', 'icecream', { colors: { roof: '#ff8fb1', wall: '#fffdf6' } });
       bld(m, 45, 19, 6, 4, 'cottage', 'Net Maker', 'home', { colors: { roof: '#3fa66b' } });
       m.doorPath = G.SAND;
       bld(m, 57, 26, 3, 4, 'lighthouse', 'Lighthouse', 'home');
@@ -620,7 +637,7 @@ const WD = (() => {
       blob(m, 51, 12, 7, 4.5, G.WATER); blob(m, 12, 42, 5, 3, G.WATER);
       bld(m, 24, 19, 6, 4, 'cabin', 'Ranger Cabin');
       bld(m, 34, 19, 6, 4, 'cabin', 'Herbalist', 'home', { colors: { roof: '#7a5a8a' } });
-      bld(m, 25, 29, 5, 4, 'cabin', 'Woodcutter', 'home', { colors: { roof: '#8b5a2b' } });
+      bld(m, 25, 29, 5, 4, 'cabin', 'Woodcutter', 'chop', { colors: { roof: '#8b5a2b' } });
       bld(m, 34, 29, 5, 4, 'cabin', "Owl's Nest", 'home', { colors: { roof: '#3a4a6a' } });
       obj(m, 'campfire', 31, 27);
       obj(m, 'sign', 33, 36, { act: 'travel' });
@@ -679,8 +696,8 @@ const WD = (() => {
       rect(m, 14, 30, 18, 9, G.GRASS);
       blob(m, 18, 35, 2.6, 1.8, G.WATER, 0.1);
       m.doorPath = G.STONE;
-      const C = (x, y, n, roof, wall) => bld(m, x, y, 7, 5, 'city', n, 'home', { colors: { roof, wall } });
-      C(14, 6, 'Museum', '#5a5a66', '#d8cfc0'); C(23, 6, 'Cinema', '#3b3b48', '#8a3b4a'); C(38, 6, 'Grand Hotel', '#3b3b48', '#c9a66b'); C(47, 6, 'Bookstore', '#5a4a3a', '#6b8a5a');
+      const C = (x, y, n, roof, wall, kind = 'home') => bld(m, x, y, 7, 5, 'city', n, kind, { colors: { roof, wall } });
+      C(14, 6, 'Museum', '#5a5a66', '#d8cfc0'); C(23, 6, 'Cinema', '#3b3b48', '#8a3b4a', 'cinema'); C(38, 6, 'Grand Hotel', '#3b3b48', '#c9a66b'); C(47, 6, 'Bookstore', '#5a4a3a', '#6b8a5a');
       C(14, 20, 'Cafe Lumi', '#5a5a66', '#e8b4a0'); C(23, 20, 'Music Hall', '#3b3b48', '#5a6bb5'); C(38, 20, 'Toy Store', '#5a5a66', '#e8c170'); C(47, 20, 'Bank', '#3b3b48', '#b5b0a6');
       C(38, 34, 'Gym', '#3b3b48', '#5a8a9a'); C(47, 34, 'Apartments', '#5a5a66', '#a0786a');
       C(0, 1, 'Station', '#3b3b48', '#7a8a9a');
@@ -736,11 +753,37 @@ const WD = (() => {
       obj(m, 'arcade', 6, 3, { v: 0, act: 'hop', label: 'Play Hop Quest', marquee: 'HOP QUEST' });
       obj(m, 'arcade', 2, 3, { v: 1, act: 'soon', label: 'Space Blaster (coming soon)' });
       obj(m, 'arcade', 4, 3, { v: 2, act: 'soon', label: 'Puzzle Drop (coming soon)' });
-      obj(m, 'arcade', 9, 3, { v: 3, act: 'soon', label: 'Kart Dash (coming soon)' });
+      obj(m, 'arcade', 9, 3, { v: 3, act: 'duel', label: 'Coin Clash (2 players)' });
       obj(m, 'arcade', 11, 3, { v: 4, act: 'soon', label: 'Rhythm Pop (coming soon)' });
       obj(m, 'claw', 11, 7, { act: 'soon', label: 'Claw Machine (coming soon)' });
       obj(m, 'sofa', 2, 7);
       m.npcSpots = [[9, 6, 'Bix', 'gamer']];
+    } else if (b.kind === 'icecream') {
+      m.wall = '#fde3ee'; m.wallPattern = 'stripes'; m.floor = '#f3e2c6'; m.carpet = '#7fd3c8';
+      rect(m, 1, 3, 12, 2, G.CARPET);
+      obj(m, 'icecounter', 4, 3, { act: 'icecream', label: 'Work the ice cream counter' });
+      obj(m, 'freezer', 1, 3); obj(m, 'plant', 12, 3);
+      for (const [x, y] of [[2, 7], [10, 7]]) { obj(m, 'cafetable', x, y); }
+      m.npcSpots = [[9, 6, 'Gigi', 'scooper']];
+    } else if (b.kind === 'chop') {
+      m.wall = '#9a6a3c'; m.wallPattern = 'plain'; m.floor = '#b27b47'; m.carpet = '#8a3b3b';
+      rect(m, 4, 6, 5, 3, G.CARPET);
+      obj(m, 'chopblock', 6, 4, { act: 'chop', label: 'Chop some wood' });
+      obj(m, 'woodpile', 1, 3); obj(m, 'fireplace', 10, 3); obj(m, 'woodpile', 1, 8); obj(m, 'plant', 12, 8);
+      m.npcSpots = [[10, 7, 'Bjorn', 'woodcutter']];
+    } else if (b.kind === 'cinema') {
+      m.wall = '#3a1f2a'; m.wallPattern = 'plain'; m.floor = '#5a2a35'; m.carpet = '#8a2b3a';
+      rect(m, 1, 3, 12, 7, G.CARPET); setT(m, 6, h - 1, G.CARPET); setT(m, 7, h - 1, G.CARPET);
+      obj(m, 'screen', 3, 3, { act: 'cinema', label: 'Watch a movie' });
+      for (const y of [6, 8]) for (const x of [2, 3, 4, 9, 10, 11]) obj(m, 'seat', x, y, { v: y });
+      m.npcSpots = [[8, 5, 'Rex', 'usher']];
+    } else if (b.kind === 'pets') {
+      m.wall = '#e3f4e0'; m.wallPattern = 'dots'; m.floor = '#d9c39a'; m.carpet = '#9ad38a';
+      rect(m, 1, 6, 4, 3, G.CARPET); rect(m, 9, 6, 4, 3, G.CARPET);
+      obj(m, 'counter', 5, 3, { act: 'pets', label: 'Adopt a pet' });
+      obj(m, 'pen', 1, 6); obj(m, 'pen', 10, 6); obj(m, 'plant', 1, 3); obj(m, 'plant', 12, 3);
+      m.npcSpots = [[9, 4, 'Paws', 'petkeeper']];
+      m.petShow = true;
     } else {
       const walls = ['#e9d8c4', '#dfe9d8', '#d8e3ef', '#f0dce4', '#efe6c8'], carpets = ['#b85a6a', '#5a7ab8', '#6aa86a', '#b88a4a'];
       m.wall = walls[b.id.length % walls.length]; m.wallPattern = ['plain', 'dots', 'stripes'][b.name.length % 3];

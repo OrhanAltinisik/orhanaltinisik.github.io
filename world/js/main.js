@@ -15,6 +15,7 @@
     locId: U.store.get('loc', 'maple'),
     coins: U.store.get('coins', 0),
     mini: U.store.get('mini', true),
+    pet: U.store.get('pet', ''), pets: U.store.get('pets', []),
     scene: null, back: null, busy: true, started: false,
   };
   if (!WD.SEASONS.includes(S.season)) S.season = 'spring';
@@ -23,7 +24,9 @@
   const cam = { x: 0, y: 0 };
   const keys = {};
   const joy = { x: 0, y: 0, on: false };
+  const PET = { x: null, y: null, fr: 0, left: false };
   let target = null, banner = 0, lastSave = 0;
+  if (!Pets.has(S.pet)) S.pet = '';
 
   // ------------------------------------------------------------------ canvases
   const screen = $('#game'), sctx = screen.getContext('2d');
@@ -45,8 +48,13 @@
     any: ['Have you tried the Paint Studio in Maple Town? Your paintings get hung on the wall!',
       'The Pixel Arcade has Hop Quest — and guess what, YOU are the hero in it.',
       'Press M (or the Travel button) to visit the other five places.',
-      'Coins you find in Hop Quest go straight into your wallet.',
-      'Most houses are still closed... I heard new things are coming soon!',
+      'Coins you win in the games go straight into your wallet.',
+      'The Ice Cream Parlor in Seabreeze Harbor is hiring — they pay in coins!',
+      'Bjorn the woodcutter in Pinewood Forest needs help chopping logs.',
+      'The Cinema in Lumina City is showing three new films. You are in one of them!',
+      'Have you been to the Pet Shop in Maple Town? The baby dragon is SO cute.',
+      'Press 🌐 Online to see your friends walking around with you!',
+      'Bring a friend to the arcade — Coin Clash is a 2-player game!',
       'You can change the season up in the corner. I like all four!',
       'Nice outfit! Did you get it from the Wardrobe?'],
     spring: ['The cherry trees are blooming! 🌸', 'Spring rain makes the flowers so happy.'],
@@ -61,7 +69,11 @@
     oasis: ['Careful, cacti are prickly!', 'The oasis is the only shade for miles.'],
     lumina: ['The city never sleeps.', 'The park is a nice break from the busy streets.'],
     painter: ['Grab the easel and paint something! Every painting you hang shows up here.', 'Tip: the mirror tool makes symmetric drawings easy.', "Try the 'Stamp my character' button!"],
-    gamer: ['That middle cabinet is Hop Quest — you are the hero in it!', 'Stomp the green slimes, but NEVER the spiky ones.', 'Hold jump to jump higher. Shift to run!'],
+    scooper: ['Customers show their order in a bubble — build it bottom to top!', 'Fast service = tips!', 'Mint and chocolate is my favourite. Do not tell anyone.'],
+    woodcutter: ['Chop from the side WITHOUT a branch above you.', 'Keep chopping or the timer runs out!', 'Five logs, one coin. Honest work!'],
+    usher: ['Enjoy the show! 🍿 Press Space for popcorn.', 'The Red Balloon always makes me cry.', 'Captain Whiskers in Space is a family favourite.'],
+    petkeeper: ['Every pet follows you around town!', 'Your friends can see your pet when you are online.', 'Earn coins in the arcade or the ice cream shop to adopt one.'],
+    gamer: ['That middle cabinet is Hop Quest — you are the hero in it!', 'Stomp the green slimes, but NEVER the spiky ones.', 'Hold jump to jump higher. Shift to run!', 'Coin Clash is for 2 players on one keyboard — WASD vs arrows!'],
     owner: ["Make yourself at home! We'll have something fun here soon.", 'This place is still being set up. Come back later!'],
   };
   function spawnNPCs(m) {
@@ -224,9 +236,53 @@
         S.busy = true;
         Hop.open({ cfg: S.cfg, season: S.season, onClose: earned => { S.busy = false; if (earned > 0) { S.coins += earned; U.store.set('coins', S.coins); updateHUD(); toast(`+${earned} 🪙 from Hop Quest!`); } } });
       }
+      else if (MINI[a]) playMini(a);
+      else if (a === 'pets') openPetShop();
       else if (a === 'soon') toast(`${t.o.label.replace(' (coming soon)', '')} — coming soon!`);
-      else if (a === 'note') dialog(`📜 ${esc(S.scene.name)}`, `<p>Welcome to <b>${esc(S.scene.name)}</b>!</p><p>There's nothing to do in here yet — the owners are still setting things up. More activities are coming soon.</p><p>Try the <b>Paint Studio</b> and the <b>Pixel Arcade</b> in Maple Town!</p>`);
+      else if (a === 'note') dialog(`📜 ${esc(S.scene.name)}`, `<p>Welcome to <b>${esc(S.scene.name)}</b>!</p><p>There's nothing to do in here yet — the owners are still setting things up.</p><p>Fun places to visit: the <b>Paint Studio</b>, <b>Pixel Arcade</b> and <b>Pet Shop</b> in Maple Town, the <b>Ice Cream Parlor</b> in Seabreeze Harbor, the <b>Woodcutter</b> in Pinewood Forest and the <b>Cinema</b> in Lumina City.</p>`);
     }
+  }
+
+  const MINI = { icecream: [() => Scoop, 'the Ice Cream Parlor'], chop: [() => Chop, 'the woodcutter'], cinema: [() => Cinema, 'the cinema'], duel: [() => Duel, 'Coin Clash'] };
+  function playMini(a) {
+    const [game, where] = MINI[a];
+    S.busy = true;
+    MG.open(game(), { cfg: S.cfg, season: S.season, onClose: earned => { S.busy = false; if (earned > 0) addCoins(earned, `from ${where}!`); } });
+  }
+  function addCoins(n, why) { S.coins += n; U.store.set('coins', S.coins); updateHUD(); toast(`+${n} 🪙 ${why}`); }
+  function openPetShop() {
+    S.busy = true;
+    Pets.openShop({
+      coins: () => S.coins, owned: () => S.pets, current: () => S.pet,
+      buy: p => { if (S.coins < p.price || S.pets.includes(p.id)) return false; S.coins -= p.price; S.pets.push(p.id); S.pet = p.id; PET.x = null; U.store.set('coins', S.coins); U.store.set('pets', S.pets); U.store.set('pet', S.pet); updateHUD(); toast(`${p.n} joined you! 🐾`); return true; },
+      equip: id => { S.pet = id; PET.x = null; U.store.set('pet', id); },
+      onClose: () => { S.busy = false; },
+    });
+  }
+
+  // ------------------------------------------------------------------ online friends
+  const DIRS4 = ['down', 'up', 'left', 'right'];
+  function netMe() { return { name: S.cfg.name, cfg: S.cfg, sc: S.scene.id, x: P.x, y: P.y, dir: P.dir, fr: P.fr, pet: S.pet }; }
+  function updatePeers(dt) {
+    for (const p of Net.peers.values()) {
+      if (p.rx == null || p.rsc !== p.sc) { p.rx = p.x; p.ry = p.y; p.rsc = p.sc; p.dist = 0; p.pt = { x: null }; }
+      const dx = p.x - p.rx, dy = p.y - p.ry, d = Math.hypot(dx, dy);
+      if (d > 120) { p.rx = p.x; p.ry = p.y; }
+      else if (d > 0.4) { const sp = Math.min(d, Math.max(80, d * 6) * dt); p.rx += dx / d * sp; p.ry += dy / d * sp; p.dist += sp; p.rfr = Math.floor(p.dist / 7) % 4; }
+      else p.rfr = 0;
+      if (p.pet) Pets.follow(p.pt, { x: p.rx, y: p.ry, dir: p.dir }, dt);
+      if (p.say && p.say.until < performance.now()) p.say = null;
+      if (p.emote && p.emote.until < performance.now()) p.emote = null;
+    }
+  }
+  const herePeers = () => [...Net.peers.values()].filter(p => p.cfg && p.sc === S.scene.id && p.rx != null);
+  function placeName(sc) {
+    if (!sc) return '…';
+    const inside = sc.startsWith('in:'), loc = inside ? sc.split(':')[1] : sc;
+    const L = WD.LOCS.find(l => l.id === loc); if (!L) return '…';
+    if (!inside) return `${L.icon} ${L.name}`;
+    const b = WD.location(loc).blds.find(b => 'in:' + b.id === sc);
+    return `${L.icon} ${b ? b.name : 'a house'}, ${L.name}`;
   }
 
   // ------------------------------------------------------------------ update
@@ -252,6 +308,10 @@
       target = findTarget();
     } else target = null;
     for (const n of m.npcs) updateNPC(n, m, dt);
+    if (S.pet) Pets.follow(PET, P, dt);
+    if (P.say && P.say.until < performance.now()) P.say = null;
+    if (P.emote && P.emote.until < performance.now()) P.emote = null;
+    updatePeers(dt);
     updateWeather(dt);
     const now = performance.now();
     if (now - lastSave > 5000) { lastSave = now; U.store.set('time', S.t); savePos(); updateHUD(); }
@@ -297,6 +357,11 @@
     }
     for (const n of m.npcs) list.push({ t: 'char', c: n, y: n.y });
     list.push({ t: 'char', c: P, y: P.y + 0.01, me: true });
+    if (S.pet && PET.x != null) list.push({ t: 'pet', id: S.pet, c: PET, y: PET.y });
+    for (const p of herePeers()) {
+      list.push({ t: 'char', c: { x: p.rx, y: p.ry, dir: p.dir, fr: p.rfr || 0, cfg: p.cfg }, y: p.ry, peer: true });
+      if (p.pet && p.pt.x != null) list.push({ t: 'pet', id: p.pet, c: p.pt, y: p.pt.y });
+    }
     list.sort((a, c) => a.y - c.y);
     const nt = night();
     for (const o of list) drawObj(o, cx, cy, now, nt);
@@ -341,8 +406,10 @@
   }
   function drawObj(o, cx, cy, now, nt) {
     const b = bctx;
+    if (o.t === 'pet') { Pets.draw(b, o.id, Math.round(o.c.x - cx), Math.round(o.c.y - cy), o.c.left, o.c.fr); return; }
     if (o.t === 'char') {
       const c = o.c, x = Math.round(c.x - cx), y = Math.round(c.y - cy);
+      if (o.peer) { b.fillStyle = 'rgba(120,220,255,.35)'; b.beginPath(); b.ellipse(x, y, 9, 3.5, 0, 0, Math.PI * 2); b.fill(); }
       b.fillStyle = 'rgba(0,0,0,.22)'; b.beginPath(); b.ellipse(x, y, 7, 2.5, 0, 0, Math.PI * 2); b.fill();
       AV.draw(b, o.me ? S.cfg : c.cfg, x, y, c.dir, c.fr);
       return;
@@ -372,6 +439,9 @@
         b.fillStyle = '#ffd166'; b.fillRect(x + 5 + (t % 10), y + 13 - (t % 4 === 1 ? 2 : 0), 2, 3);
         b.fillStyle = '#ff4fd8'; b.fillRect(x + 4, y + 3, 14, 3); b.fillStyle = '#fff'; for (let i = 0; i < 6; i++) if ((i + t) % 3) b.fillRect(x + 5 + i * 2, y + 4, 1, 1);
       } else if ((t + o.v) % 8 < 5) { b.fillStyle = ['#4cc9f0', '#7bd389', '#b388eb', '#ff7a3d', '#ffd166'][o.v % 5]; b.fillRect(x + 6 + (t + o.v) % 8, y + 12, 3, 3); }
+    } else if (o.t === 'pen') {
+      const ids = o.x < 100 ? ['bunny', 'duck'] : ['cat', 'dog'];
+      ids.forEach((id, i) => { const ph = now / 1400 + i * 2 + o.x; const px = x + 14 + i * 20 + Math.sin(ph) * 6; Pets.draw(b, id, Math.round(px), y + 26, Math.cos(ph) < 0, Math.floor(now / 300 + i) % 2); });
     } else if (o.t === 'fountain' && S.season !== 'winter') {
       b.fillStyle = 'rgba(255,255,255,.8)';
       for (let i = 0; i < 4; i++) { const ph = (now / 300 + i * 0.25) % 1; b.fillRect(x + 25 + Math.round((i % 2 ? 1 : -1) * ph * 10), y + 2 + Math.round(ph * ph * 20), 1, 2); }
@@ -429,6 +499,13 @@
       if (n.say) bubble(n.say.text, tx(n.x), ty(n.y - 40), fs);
     }
     tag(S.cfg.name, tx(P.x), ty(P.y - 35), '#ffe9a0');
+    for (const p of herePeers()) {
+      tag('🌐 ' + p.name, tx(p.rx), ty(p.ry - 35), '#8fe3ff');
+      if (p.say) bubble(p.say.text, tx(p.rx), ty(p.ry - 40), fs);
+      if (p.emote) emoteFx(p.emote, tx(p.rx), ty(p.ry - 46), fs);
+    }
+    if (P.say) bubble(P.say.text, tx(P.x), ty(P.y - 40), fs);
+    if (P.emote) emoteFx(P.emote, tx(P.x), ty(P.y - 46), fs);
     if (target) {
       const key = TOUCH ? 'A' : 'E';
       const text = target.label;
@@ -439,6 +516,11 @@
       c.fillStyle = '#1f1f2e'; c.fillText(key, x - w / 2 + fs * 1.05, y + 1);
       c.fillStyle = '#fff'; c.fillText(text, x + fs * 0.7, y + 1);
     }
+  }
+  function emoteFx(e, x, y, fs) {
+    const k = (e.until - performance.now()) / 2600, c = sctx;
+    c.globalAlpha = Math.min(1, k * 4); c.font = `${Math.round(fs * 2)}px system-ui, sans-serif`; c.textAlign = 'center';
+    c.fillText(e.e, x, y - (1 - k) * 14 * DPR); c.globalAlpha = 1;
   }
   function bubble(text, x, y, fs) {
     const c = sctx, maxW = 220 * DPR;
@@ -466,6 +548,7 @@
     mctx.strokeStyle = 'rgba(255,255,255,.7)'; mctx.lineWidth = 1;
     mctx.strokeRect(Math.round(cam.x / T * 2) + 0.5, Math.round(cam.y / T * 2) + 0.5, Math.round(VW / T * 2), Math.round(VH / T * 2));
     for (const n of m.npcs) { mctx.fillStyle = '#ffffff'; mctx.fillRect(Math.round(n.x / T * 2) - 1, Math.round(n.y / T * 2) - 1, 2, 2); }
+    for (const p of herePeers()) { mctx.fillStyle = '#4cc9f0'; mctx.fillRect(Math.round(p.rx / T * 2) - 2, Math.round(p.ry / T * 2) - 2, 4, 4); }
     mctx.fillStyle = '#e8505b'; mctx.fillRect(Math.round(P.x / T * 2) - 2, Math.round(P.y / T * 2) - 2, 4, 4);
   }
 
@@ -506,7 +589,7 @@
     d.classList.add('show'); S.busy = true;
     d.querySelector('[data-close]').onclick = () => { d.classList.remove('show'); S.busy = false; };
   }
-  const anyOverlay = () => ['#travel', '#creator', '#paint', '#hop', '#dialog', '#title'].some(s => $(s).classList.contains('show'));
+  const anyOverlay = () => ['#travel', '#creator', '#paint', '#hop', '#dialog', '#title', '#mg', '#shop', '#online'].some(s => $(s).classList.contains('show'));
 
   function openTravel() {
     const el = $('#travel');
@@ -559,13 +642,17 @@
     if (k === 'escape') {
       if ($('#travel').classList.contains('show')) closeTravel();
       else if ($('#dialog').classList.contains('show')) { $('#dialog').classList.remove('show'); S.busy = false; }
+      else if ($('#shop').classList.contains('show')) $('#shop [data-close]').click();
+      else if ($('#online').classList.contains('show')) closeOnline();
       $('#settings').classList.remove('show');
       return;
     }
-    if (Paint.isOpen() || Hop.isOpen() || Creator.isOpen() || $('#title').classList.contains('show')) return;
+    if (Paint.isOpen() || Hop.isOpen() || MG.isOpen() || Creator.isOpen() || $('#title').classList.contains('show')) return;
     if (KM[k]) { keys[KM[k]] = true; e.preventDefault(); }
     if (S.busy) { if ((k === 'e' || k === ' ' || k === 'enter') && $('#dialog').classList.contains('show')) { $('#dialog').classList.remove('show'); S.busy = false; e.preventDefault(); } return; }
     if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); interact(); }
+    if (k === 't' || k === '/') { e.preventDefault(); openChat(); }
+    if (k === 'o') openOnline();
     if (k === 'm') openTravel();
     if (k === 'c') openWardrobe();
     if (k === 'n') { S.mini = !S.mini; U.store.set('mini', S.mini); updateHUD(true); }
@@ -592,6 +679,83 @@
     $('#actBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (!S.busy) interact(); });
   }
 
+  // ------------------------------------------------------------------ chat + online panel
+  const chatLog = $('#chatLog'), chatIn = $('#chatIn');
+  function chatLine(m) {
+    const d = document.createElement('div');
+    d.className = 'ch-line' + (m.sys ? ' sys' : m.mine ? ' mine' : '');
+    d.innerHTML = m.sys ? esc(m.text) : `<b>${esc(m.name)}</b> ${esc(m.text)}`;
+    chatLog.appendChild(d);
+    while (chatLog.children.length > 40) chatLog.firstChild.remove();
+    chatLog.scrollTop = chatLog.scrollHeight;
+    d.dataset.t = Date.now();
+    $('#chat').classList.add('fresh'); clearTimeout(chatLine.h); chatLine.h = setTimeout(() => $('#chat').classList.remove('fresh'), 8000);
+  }
+  Net.ev.chat = chatLine;
+  Net.ev.change = () => {
+    const st = Net.st.status, n = Net.peers.size;
+    $('#btnNet').dataset.st = st;
+    $('#netCount').textContent = st === 'online' ? (n + 1) : st === 'connecting' ? '…' : st === 'error' ? '!' : 'off';
+    if ($('#online').classList.contains('show')) renderOnline();
+  };
+  Net.ev.change();
+  function openChat() { $('#chat').classList.add('open'); chatIn.focus(); }
+  function sendChat() {
+    const v = chatIn.value.trim(); if (!v) { chatIn.blur(); return; }
+    if (Net.say(v, S.cfg)) P.say = { text: v.slice(0, 160), until: performance.now() + 6000 };
+    chatIn.value = '';
+  }
+  chatIn.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+    if (e.key === 'Escape') { chatIn.blur(); }
+  });
+  chatIn.addEventListener('focus', () => { $('#chat').classList.add('open'); for (const k in keys) keys[k] = false; });
+  chatIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== chatIn) $('#chat').classList.remove('open'); }, 150));
+  $('#chatSend').onclick = () => { sendChat(); chatIn.focus(); };
+  $('#chatEmo').innerHTML = Net.EMOTES.map(e => `<button data-e="${e}">${e}</button>`).join('');
+  $('#chatEmo').onpointerdown = e => e.preventDefault();
+  $('#chatEmo').onclick = e => { const b = e.target.closest('button'); if (!b) return; Net.emote(b.dataset.e); P.emote = { e: b.dataset.e, until: performance.now() + 2600 }; };
+
+  function openOnline() { if (S.busy && !$('#online').classList.contains('show')) return; S.busy = true; $('#online').classList.add('show'); renderOnline(); }
+  function closeOnline() { $('#online').classList.remove('show'); if (!anyOverlay()) S.busy = false; }
+  function inviteLink() { return location.origin + location.pathname + '?room=' + encodeURIComponent(Net.room()); }
+  function renderOnline() {
+    const el = $('#online'), st = Net.st.status, on = st !== 'off';
+    const label = { online: '🟢 Online', connecting: '🟡 Connecting…', error: '🔴 Cannot reach the server — retrying…', off: '⚪ Offline' }[st];
+    const peers = [...Net.peers.values()];
+    const keepRoom = el.querySelector('#roomIn') && document.activeElement === el.querySelector('#roomIn') ? el.querySelector('#roomIn').value : null;
+    el.innerHTML = `<div class="on-box"><div class="tv-head"><h2>🌐 Play online</h2><button data-close>✕</button></div>
+      <p class="on-st">${label}${on && Net.st.broker ? ` <small>via ${esc(Net.st.broker)}</small>` : ''}</p>
+      <label class="on-room">Room code <input id="roomIn" maxlength="24" value="${esc(keepRoom ?? Net.room())}" spellcheck="false" autocomplete="off"><button class="primary" data-a="join">${on ? 'Switch room' : 'Go online'}</button></label>
+      <p class="on-tip">You and your friend must use the <b>same room code</b>. Send them the invite link, or tell them the code.</p>
+      <div class="row"><button data-a="copy">📋 Copy invite link</button><button data-a="new">🎲 New private code</button>${on ? '<button data-a="off">Go offline</button>' : ''}</div>
+      <h3>In this room (${on && st === 'online' ? peers.length + 1 : 0})</h3>
+      <div class="on-list">${st === 'online' ? `<div class="on-p me"><b>${esc(S.cfg.name)}</b> (you)<small>${esc(placeName(S.scene.id))}</small></div>` + peers.map(p => {
+        const loc = p.sc ? (p.sc.startsWith('in:') ? p.sc.split(':')[1] : p.sc) : '';
+        return `<div class="on-p"><b>${esc(p.name)}</b><small>${esc(placeName(p.sc))}</small>${p.sc === S.scene.id ? '<em>here with you</em>' : WD.LOCS.some(l => l.id === loc) ? `<button data-go="${esc(loc)}">Travel there</button>` : ''}</div>`;
+      }).join('') + (peers.length ? '' : '<p class="on-empty">Nobody else yet — send your friend the link!</p>') : '<p class="on-empty">Go online to see who is here.</p>'}</div>
+      <p class="on-warn">⚠️ Rooms are not password-protected: anyone who knows the code can see your character, name and messages. Never share personal information.</p></div>`;
+  }
+  $('#online').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-close')) return closeOnline();
+    const a = b.dataset.a;
+    if (a === 'join') { const r = Net.cleanRoom($('#roomIn').value); Net.disconnect(); chatLog.innerHTML = ''; Net.connect(r); history.replaceState(null, '', '?room=' + encodeURIComponent(r)); renderOnline(); }
+    if (a === 'off') { Net.disconnect(); renderOnline(); }
+    if (a === 'new') { $('#roomIn').value = 'pix-' + Math.random().toString(36).slice(2, 8); $('#roomIn').focus(); }
+    if (a === 'copy') { const l = inviteLink(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('Invite link copied! 📋'), () => prompt('Copy this link:', l)); }
+    if (b.dataset.go) { closeOnline(); fade(() => { loadLocation(b.dataset.go); showBanner(); savePos(); }); }
+  });
+  $('#online').addEventListener('keydown', e => { if (e.target.id === 'roomIn') { e.stopPropagation(); if (e.key === 'Enter') $('#online [data-a=join]').click(); } });
+  $('#btnNet').onclick = () => openOnline();
+  $('#btnChat').onclick = () => openChat();
+  { // room from an invite link (?room=code), otherwise a private random code for this player
+    const q = new URLSearchParams(location.search).get('room');
+    if (q) { U.store.set('net.room', Net.cleanRoom(q)); U.store.set('net.on', true); }
+    else if (!U.store.get('net.room', null)) U.store.set('net.room', 'pix-' + Math.random().toString(36).slice(2, 8));
+  }
+
   // ------------------------------------------------------------------ title screen
   function title() {
     const el = $('#title'), has = !!S.cfg;
@@ -602,7 +766,7 @@
       <div class="row">
         ${has ? '<button class="primary" data-a="play">▶ Continue</button><button data-a="new">👕 Change look</button>' : '<button class="primary" data-a="new">✨ Create your character</button>'}
       </div>
-      <p class="keys">WASD / arrows move · Shift run · E talk &amp; enter · M travel · C wardrobe · 1-4 seasons</p>
+      <p class="keys">WASD / arrows move · Shift run · E talk &amp; enter · M travel · C wardrobe · T chat · O online · 1-4 seasons</p>
       <a class="home" href="../index.html">← back to the website</a>
     </div>`;
     el.classList.add('show');
@@ -633,6 +797,8 @@
     loadLocation(S.locId, pos && pos.loc === S.locId ? pos : null);
     S.busy = false; S.started = true;
     showBanner();
+    $('#chat').classList.add('show');
+    if (Net.wanted()) Net.connect(Net.room());
   }
 
   // ------------------------------------------------------------------ main loop
@@ -641,11 +807,13 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!S.started) return;
-    if (Hop.isOpen()) { S.t = (S.t + dt / S.dayLen) % 1; return; } // the arcade game has the screen
+    Net.tick(netMe());
+    if (Hop.isOpen() || MG.isOpen()) { S.t = (S.t + dt / S.dayLen) % 1; return; } // a mini-game has the screen
     update(dt);
     render(now);
   }
   S.cfg = S.cfg ? AV.sanitize(S.cfg) : null;
+  setInterval(() => { if (S.started && document.hidden) Net.tick(netMe()); }, 1000); // keep friends seeing you while the tab is in the background
   addEventListener('visibilitychange', () => { if (document.hidden && S.started) { U.store.set('time', S.t); savePos(); } });
   // draw a still of Maple Town behind the title screen
   S.scene = WD.location(S.locId); P.x = S.scene.spawn.x; P.y = S.scene.spawn.y;

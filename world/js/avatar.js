@@ -617,8 +617,11 @@ const AV = (() => {
   }
   function sanitize(cfg) {
     const out = Object.assign({}, DEFAULT, cfg || {});
-    for (const c of CATS) if (!(out[c.key] >= 0 && out[c.key] < c.list.length)) out[c.key] = DEFAULT[c.key];
-    out.name = String(out.name || 'Player').slice(0, 14);
+    for (const c of CATS) if (!(Number.isInteger(out[c.key]) && out[c.key] >= 0 && out[c.key] < c.list.length)) out[c.key] = DEFAULT[c.key];
+    for (const k of Object.keys(DEFAULT)) if ((k.endsWith('Color') || k === 'skin') && !/^#[0-9a-fA-F]{6}$/.test(String(out[k]))) out[k] = DEFAULT[k];
+    out.blush = out.blush ? 1 : 0;
+    for (const k of Object.keys(out)) if (!(k in DEFAULT)) delete out[k];
+    out.name = String(out.name || 'Player').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 14) || 'Player';
     return out;
   }
 

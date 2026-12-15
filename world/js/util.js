@@ -162,5 +162,17 @@ const U = (() => {
     c.putImageData(id, 0, 0);
   }
 
-  return { hex2rgb, rgb2hex, shade, mix, rng, hash, clamp, lerp, store, canvas, pen, outline };
+  let actx = null;
+  function beep(f, d = 0.08, type = 'square', vol = 0.05, slide = 0) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+      o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d);
+    } catch (e) { /* no audio */ }
+  }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  return { hex2rgb, rgb2hex, shade, mix, rng, hash, clamp, lerp, store, canvas, pen, outline, beep, esc };
 })();
