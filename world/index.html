@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pixelia — a pixel world</title>
+<meta name="description" content="Make your own pixel character, explore six towns through four seasons and step inside houses to paint and play.">
+<meta name="theme-color" content="#1d261b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='%237cc464'/><rect x='3' y='5' width='10' height='9' fill='%23f3e6cf'/><path d='M2 6h12L8 1z' fill='%23c8553d'/><rect x='7' y='9' width='2' height='5' fill='%238b5a2b'/></svg>">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <canvas id="game" aria-label="Pixelia game world"></canvas>
+
+  <div id="hud">
+    <div class="hud-l">
+      <div class="loc"><b id="locName">Pixelia</b><small id="locSub"></small></div>
+      <div class="clock"><span id="clockIcon">☀️</span> <span id="clock">08:30</span></div>
+    </div>
+    <div class="hud-r">
+      <div id="seasons" class="seasons"></div>
+      <div class="coins" title="Coins (earn them in Hop Quest)">🪙 <b id="coins">0</b></div>
+      <button id="btnMap" title="Travel (M)">🗺 <span>Travel</span></button>
+      <button id="btnWard" title="Wardrobe (C)">👕 <span>Wardrobe</span></button>
+      <button id="btnSet" title="Settings">⚙</button>
+    </div>
+  </div>
+  <div id="settings" class="pop">
+    <h4>A full day lasts</h4>
+    <div id="dayLen" class="row"><button data-d="300">5 min</button><button data-d="600">10 min</button></div>
+    <h4>Jump to</h4>
+    <div id="timeJump" class="row"><button data-h="7">🌅 Morning</button><button data-h="12">☀️ Noon</button><button data-h="19">🌇 Evening</button><button data-h="23">🌙 Night</button></div>
+    <h4>Display</h4>
+    <div class="row"><button id="miniToggle">🧭 Minimap (N)</button></div>
+    <div class="row"><button id="resetSave" class="danger">Start over…</button></div>
+    <a class="home" href="../index.html">← back to the website</a>
+  </div>
+  <canvas id="mini" title="Map of this place"></canvas>
+  <div id="banner"></div>
+  <div id="toast"></div>
+  <div id="touch"><div id="joy"><i></i></div><button id="actBtn">A</button></div>
+
+  <div id="travel" class="overlay"></div>
+  <div id="dialog" class="overlay"></div>
+  <div id="creator" class="overlay"></div>
+  <div id="paint" class="overlay"></div>
+  <div id="hop" class="overlay"></div>
+  <div id="title" class="overlay"></div>
+  <div id="fade"></div>
+
+  <script src="js/util.js?v=1"></script>
+  <script src="js/avatar.js?v=1"></script>
+  <script src="js/world.js?v=1"></script>
+  <script src="js/creator.js?v=1"></script>
+  <script src="js/paint.js?v=1"></script>
+  <script src="js/hop.js?v=1"></script>
+  <script src="js/main.js?v=1"></script>
+</body>
+</html>
