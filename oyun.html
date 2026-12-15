@@ -605,11 +605,17 @@ function updateEnts() {
       if (e.hitWall) e.vx = -vx;
       else if (e.onGround) {
         // kenardan düşme, geri dön
+        // kenarda ya da dikenin önünde geri dön
         const ahead = Math.floor((vx > 0 ? e.x + e.w + 1 : e.x - 1) / T);
-        if (!isSolidAt(ahead, Math.floor((e.y + e.h + 1) / T))) e.vx = -vx;
+        const row = Math.floor((e.y + e.h - 1) / T);
+        if (!isSolidAt(ahead, row + 1) || tileAt(ahead, row) === "^") e.vx = -vx;
         else e.vx = vx;
       }
       if (e.y > LH * T) { e.alive = false; e.deadT = 0; }
+      // dikenlere düşen böcek ölür (puan yok)
+      const sx0 = Math.floor((e.x + 2) / T), sx1 = Math.floor((e.x + e.w - 3) / T), sy = Math.floor((e.y + e.h - 1) / T);
+      for (let tx = sx0; tx <= sx1; tx++) if (tileAt(tx, sy) === "^" && e.y + e.h - sy * T > 8) { e.alive = false; e.dead = "flip"; e.deadT = 120; e.vy = -3; break; }
+      if (!e.alive) continue;
       if (state === "play" && overlap(p, e)) {
         const stomp = p.vy > 0.5 && p.y + p.h - e.y < 10;
         if (stomp) { killBug(e, false); p.vy = keys.jump ? -6.5 : -4.2; p.y = e.y - p.h; }
@@ -623,6 +629,16 @@ function updateEnts() {
     } else if (e.type === "flag") {
       if (state === "play" && overlap(p, { x: e.x - 8, y: e.y, w: e.w + 10, h: e.h })) startWin(e);
     }
+  }
+  // böcekler birbirinin içinden geçmez: çarpışınca ikisi de geri döner
+  const bugs = ents.filter(e => e.type === "bug" && e.alive && !e.sleep);
+  for (let i = 0; i < bugs.length; i++) for (let j = i + 1; j < bugs.length; j++) {
+    const a = bugs[i], b = bugs[j];
+    if (!overlap(a, b)) continue;
+    const [l, r] = a.x <= b.x ? [a, b] : [b, a];
+    const push = (l.x + l.w - r.x) / 2;
+    l.x -= push; r.x += push;
+    l.vx = -Math.abs(l.vx); r.vx = Math.abs(r.vx);
   }
   ents = ents.filter(e => !(e.got || (e.type === "popgem" && e.life <= 0) || (e.type === "bug" && !e.alive && e.deadT <= 0)));
 }
@@ -718,7 +734,7 @@ function drawTiles() {
 }
 
 function drawGem(x, y, t) {
-  const w = Math.max(1, Math.round(Math.abs(Math.cos(t)) * 8));
+  const w = 3 + Math.round(Math.abs(Math.cos(t)) * 5);
   const cx = Math.round(x + 4);
   g.fillStyle = "#1f5a52"; g.fillRect(cx - w / 2 - 1, y, w + 2, 10);
   g.fillStyle = "#4fb8a8"; g.fillRect(cx - w / 2, y + 1, w, 8);
@@ -813,7 +829,7 @@ function render() {
   for (const e of ents) if (e.type === "check") drawCheck(e);
   drawTiles();
   for (const e of ents) {
-    if (e.type === "gem") drawGem(Math.round(e.x - cam.x), Math.round(e.y + Math.sin(tick / 15 + e.x) * 1.5), tick / 12 + e.x);
+    if (e.type === "gem") drawGem(Math.round(e.x - cam.x), Math.round(e.y + Math.sin(tick / 15 + e.x) * 1.5), tick / 25 + e.x);
     else if (e.type === "popgem") drawGem(Math.round(e.x - cam.x), Math.round(e.y), tick / 3);
     else if (e.type === "heart") drawHeart(Math.round(e.x - cam.x), Math.round(e.y));
     else if (e.type === "bug" && !e.sleep) drawBug(e);
