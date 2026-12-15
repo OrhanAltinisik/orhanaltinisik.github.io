@@ -352,6 +352,23 @@ p + p { margin-top: 12px; }
 }
 @keyframes hop { 0%, 100% { margin-top: 0; } 50% { margin-top: -16px; } }
 
+.thumb-game { background: linear-gradient(180deg, #6fa8dc 0%, #bfe3ea 62%, #6fbf4a 62%, #6fbf4a 68%, #8a5a37 68%); }
+.thumb-game .crate {
+  position: absolute; left: 38%; top: 22%;
+  width: 26px; height: 26px;
+  background: #c69355; border: 3px solid #3b2418;
+  box-shadow: inset 0 -6px 0 #a9793f;
+  animation: bump 1.6s ease-in-out infinite;
+}
+.thumb-game .crate.c2 { left: 56%; animation-delay: .8s; background: #b5583a; box-shadow: inset 0 -6px 0 #8f4229; }
+.thumb-game .bug {
+  position: absolute; left: 20%; bottom: 32%;
+  width: 22px; height: 14px; border-radius: 10px 10px 2px 2px;
+  background: #7a4aa8; border: 3px solid #2a1838;
+  animation: crawl 4s linear infinite alternate;
+}
+@keyframes bump { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-6px); } }
+@keyframes crawl { to { left: 68%; } }
 .thumb-code { background: #151a14; }
 .thumb-code pre {
   font-family: ui-monospace, Menlo, monospace;
